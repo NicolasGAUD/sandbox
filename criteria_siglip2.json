@@ -21,7 +21,6 @@
       "name": "place_type",
       "sorted": true,
       "threshold": 0,
-      "probe": true,
       "options": {
         "factory": [
           "an abandoned factory interior with rusty machinery",
@@ -157,7 +156,6 @@
       "name": "vehicle_type",
       "sorted": true,
       "threshold": 0,
-      "probe": true,
       "only_if": {
         "place_type": [
           "vehicle"
@@ -182,7 +180,6 @@
       "name": "art_type",
       "sorted": true,
       "threshold": 0,
-      "probe": true,
       "only_if": {
         "place_type": [
           "plastic_arts"
@@ -198,7 +195,6 @@
     {
       "name": "indoor_outdoor",
       "threshold": 0,
-      "probe": true,
       "options": {
         "indoor": "a photo taken indoors",
         "outdoor": "a photo taken outdoors"
@@ -234,7 +230,6 @@
     {
       "name": "sky",
       "threshold": 0,
-      "probe": true,
       "options": {
         "visible": [
           "a building against a blue sky with clouds",
@@ -251,7 +246,6 @@
     {
       "name": "time_of_day",
       "threshold": 0,
-      "probe": true,
       "options": {
         "day": [
           "a photo taken during the day in daylight",
@@ -270,7 +264,6 @@
     {
       "name": "weather",
       "threshold": 0,
-      "probe": true,
       "undetermined": false,
       "only_if": {
         "sky": [
@@ -317,7 +310,6 @@
     },
     {
       "name": "person",
-      "probe": true,
       "threshold": 0,
       "except": {
         "place_type": [
@@ -348,7 +340,6 @@
       "name": "site_type",
       "hidden": true,
       "in_answers": true,
-      "probe": true,
       "threshold": 0.4,
       "options": {
         "HOT": "a photo of an abandoned hotel",
