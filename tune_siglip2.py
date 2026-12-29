@@ -1,19 +1,21 @@
 """Fast prompt iteration for SigLIP 2: image embeddings cached once, only the text is re-encoded.
 
+The cache holds the photos of expected_2, 3, 4 and A95: they are measured from it, even deleted (December 2026).
+
     python tune_siglip2.py --criteria criteria_siglip2.json            # dev set (expected_2, 3, 4) only
     python tune_siglip2.py --criteria criteria_siglip2.json --test     # also the held-out set (expected_A95)
-    python tune_siglip2.py --extract                                    # fill the cache (done once)
+    python tune_siglip2.py --extract                                    # add to the cache the photos of the folders of measure.py
 
 Needs PYTHONPATH=D:/_Urbex/myurbex/myurbex-ai (analyzer.py) and the myurbex-ai venv.
 """
 import argparse
 import collections
+import json
 import pickle
-import sys
 from pathlib import Path
 
 import measure
-from measure import ALIASES, SigLip, UNDETERMINED, load_image, parse_expected, score_rows, select_photos
+from measure import EXCLUDED, SigLip, load_exclusions, load_image, parse_expected, score_rows, select_photos
 
 CACHE = measure.OUTPUT / "cache" / "siglip2_image_features.pkl"
 DEV = ["expected_2", "expected_3", "expected_4"]
@@ -48,11 +50,21 @@ def load_cache():
     return pickle.loads(CACHE.read_bytes()) if CACHE.exists() else {}
 
 
+def cached_photos(cache):
+    """[(set, file, None, expected answers)]: the cached photos that have expected answers, duplicates left out."""
+    photos = []
+    for name in DEV + TEST:
+        expected = json.loads((measure.HERE / f"{name}.json").read_text(encoding="utf-8"))
+        excluded = load_exclusions(EXCLUDED[name]) if name in EXCLUDED else set()
+        photos += [(name, f, None, expected[f]) for f in sorted(expected)
+                   if f not in excluded and (name, f, "done") in cache]
+    return photos
+
+
 def predict(engine, photos, cache):
     rows = {}
-    for s, f, path, _ in photos:
-        image = Tracked((s, f), load_image(path)) if engine.extract else Tracked((s, f), _Stub(cache, s, f))
-        predicted, _ = engine.analyse(image)
+    for s, f, _, _ in photos:
+        predicted, _ = engine.analyse(Tracked((s, f), _Stub(cache, s, f)))
         rows[(s, f)] = predicted
     return rows
 
@@ -100,10 +112,9 @@ def main():
     ap.add_argument("--test", action="store_true", help="also report the held-out set")
     ap.add_argument("--confusion", nargs="*", default=["place_type"])
     args = ap.parse_args()
-    sources = parse_expected(["expected_*.json"])
-    photos = select_photos(sources, 200)  # same 800 photos as the measure.py runs (--limit 200)
     cache = load_cache()
     if args.extract:
+        photos = select_photos(parse_expected(["expected_*.json"]), 0)
         engine = CachedSigLip(args.criteria, cache, extract=True)
         for i, (s, f, path, _) in enumerate(photos, 1):
             if (s, f, "done") in cache:
@@ -119,6 +130,7 @@ def main():
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         CACHE.write_bytes(pickle.dumps(cache))
         return
+    photos = cached_photos(cache)
     engine = CachedSigLip(args.criteria, cache)
     rows = predict(engine, photos, cache)
     names = measure.criteria_order(args.criteria)
